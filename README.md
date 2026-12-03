@@ -183,6 +183,13 @@ call slot, peer, and tools. The current direct edge
 advertises host ICE candidates; deployments across NAT still need a TURN-aware
 front door before they are internet-ready.
 
+When the TURN server restricts private peers to dedicated media ports, set
+`HERMES_REALTIME_ICE_MEDIA_BIND=192.168.2.6:63000-63127` on the Snappy Realtime
+gateway, or set `platforms.realtime.extra.ice_media_bind` to the same value.
+This binds direct media host candidates on that IPv4 address and port range.
+Configured STUN and TURN servers remain available. Keep the range in sync with
+the shared TURN egress policy and verify an authenticated forced-relay call.
+
 The gateway's first-turn `/sethome` onboarding notice is dropped on direct
 calls. A call's chat id is ephemeral, so a Realtime home channel could never
 receive cron results or cross-platform messages; no home channel is forced.

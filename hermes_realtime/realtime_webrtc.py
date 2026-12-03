@@ -70,6 +70,7 @@ from .adapter import (
     SILENCE_THRESHOLD_SECONDS,
 )
 from .realtime_protocol import MAX_INSTRUCTIONS_BYTES, RealtimeProtocol
+from .ice_media_bind import bind_peer_media, parse_ice_media_bind
 from .direct_tools import DirectToolBridge, DirectToolError, parse_direct_tools
 from .approval_bridge import ApprovalOrigin, approval_bridge, remember_approval_origin, forget_approval_origin
 from .vad import AdaptiveRmsGate, configured_silence_duration, configured_vad_factory
@@ -541,6 +542,9 @@ class RealtimeWebRTCAdapter(NativeTranscriptMixin, RealtimeStreamingTTSMixin, Ba
         self._ice_servers = _parse_ice_servers(
             extra.get("ice_servers", get_scoped_secret("HERMES_REALTIME_ICE_SERVERS", ""))
         )
+        self._ice_media_bind = parse_ice_media_bind(
+            extra.get("ice_media_bind", get_scoped_secret("HERMES_REALTIME_ICE_MEDIA_BIND", ""))
+        )
         self._max_calls = _configured_int(
             extra.get("max_calls", get_scoped_secret("HERMES_REALTIME_MAX_CALLS")),
             DEFAULT_MAX_CALLS,
@@ -831,6 +835,8 @@ class RealtimeWebRTCAdapter(NativeTranscriptMixin, RealtimeStreamingTTSMixin, Ba
             # Share one deadline across request upload and ICE negotiation.
             async with asyncio.timeout_at(setup_timeout.when()):
                 await peer.setRemoteDescription(RTCSessionDescription(sdp=sdp, type="offer"))
+                if self._ice_media_bind is not None:
+                    bind_peer_media(peer, self._ice_media_bind)
                 await peer.setLocalDescription(await peer.createAnswer())
             if call.closed:
                 raise RuntimeError("call closed during setup")
